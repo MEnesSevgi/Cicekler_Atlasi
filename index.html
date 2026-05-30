@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Çiçekler Atlası</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Küresel Tarım Ürünleri & Köken Atlası</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Plus+Jakarta+Sans:wght@300;500;700&display=swap');
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0a0705;
+        }
+        .gis-panel {
+            background: rgba(18, 13, 10, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(245, 158, 11, 0.15);
+        }
+        .digital-clock {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* CBS Gece Modu Filtresi (Sıcak Tarım ve Amber Tonlarına Uygun Ayarlandı) */
+        .leaflet-container {
+            background: #0f0b08 !important;
+        }
+        .custom-gis-map .leaflet-tile {
+            filter: invert(100%) hue-rotate(20deg) saturate(70%) brightness(35%) contrast(95%);
+        }
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+            background: rgba(18, 13, 10, 0.95) !important;
+            color: #f1f5f9 !important;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            backdrop-filter: blur(8px);
+        }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #0a0705; }
+        ::-webkit-scrollbar-thumb { background: #291e14; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
+
+        #live-time-panel, #wiki-panel {
+            position: relative;
+        }
+    </style>
+</head>
+<body class="text-slate-200 h-screen flex flex-col justify-between overflow-hidden">
+
+    <header class="w-full px-6 py-3 flex justify-between items-center border-b border-orange-950/40 gis-panel z-50">
+        <div class="flex items-center space-x-3">
+            <div class="h-3 w-3 bg-amber-500 rounded-full animate-pulse shadow-[0_0_10px_#f59e0b]"></div>
+            <h1 class="text-md font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-500 digital-clock">
+               ÇİÇEKLER ATLASI
+            </h1>
+        </div>
+        <div class="text-xs text-slate-400 flex items-center space-x-4 font-mono">
+            <div> <span id="system-time" class="text-amber-400 digital-clock">00:00:00</span></div>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full flex flex-col md:flex-row items-stretch overflow-hidden">
+        
+        <section id="sidebar" class="w-full h-1/2 md:h-full md:w-1/2 border-b md:border-b-0 md:border-r border-orange-950/30 p-4 flex flex-col justify-between gap-4 overflow-y-auto z-40 bg-[#0e0a07]">
+            <div>
+                <h2 class="text-sm font-bold tracking-widest text-slate-400 uppercase mb-3 flex items-center gap-2">
+                    <span>🌾</span> 
+              </h2>
+                
+                <div class="flex gap-2 overflow-x-auto pb-2 mb-3 whitespace-nowrap" style="scrollbar-width: none;">
+                  
+
+                <select id="sehirSelect" onchange="sehirSecildi(this.value)" class="w-full p-3 rounded-lg bg-slate-900/80 border border-slate-800 text-sm text-slate-200 outline-none focus:border-amber-500 transition-all mb-4">
+                    <option value="">Bir tarım ürünü veya anavatan seçin...</option>
+                </select>
+
+                <div id="live-time-panel" class="w-full max-w-full p-4 rounded-xl bg-amber-950/20 border border-amber-500/20 mb-4 hidden" style="min-width: unset; width: 100%;">
+                    <div class="text-[10px] tracking-widest text-amber-400 font-bold uppercase mb-1"></div>
+                    <div class="flex justify-between items-center">
+                        <span id="selected-zone-name" class="text-sm font-bold text-slate-100">Ürün Adı</span>
+                        <span id="selected-zone-clock" class="digital-clock text-xs font-bold text-amber-400 uppercase tracking-wider"></span>
+                    </div>
+                    <div class="text-[10px] mt-2 pt-2 border-t border-orange-950/50 text-slate-400 flex flex-col gap-1">
+                        <div class="flex justify-between"><span></span> <b id="selected-zone-string" class="font-mono text-slate-300 italic">--</b></div>
+                        <div class="flex justify-between"><span>Coğrafi Koordinat:</span> <b id="selected-zone-coords" class="font-mono text-slate-300">--</b></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="wiki-panel" class="w-full flex-1 border-t border-orange-950/30 pt-3 overflow-y-auto text-xs line-height-relaxed text-slate-400" style="min-width: unset; width: 100%;">
+                <p class="italic text-slate-600">Haritadan bir konum veya listeden bir çiçek türü seçin. </p>
+            </div>
+        </section>
+
+        <section class="w-full h-1/2 md:h-full md:w-1/2 flex flex-col relative">
+            <div id="map" class="w-full h-full custom-gis-map"></div>
+        </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // MASTER TARIM ÜRÜNLERİ VERİTABANI - TAM 50 COĞRAFİ NOKTA VE KÖKEN ALANI
+        const merkezler = [
+         { "id": 2, "name": "Lale", "wikiQuery": "Lale", "region": "Avrasya", "lat": 41.0082, "lng": 28.9784, "zone": "Türkiye", "color": "#FFD700" },
+  { "id": 3, "name": "Sakura", "wikiQuery": "Prunus_serrulata", "region": "Doğu Asya", "lat": 35.6762, "lng": 139.6503, "zone": "Japonya", "color": "#FFB7C5" },
+  { "id": 4, "name": "Lotus", "wikiQuery": "Nelumbo_nucifera", "region": "Güney Asya", "lat": 28.6139, "lng": 77.2090, "zone": "Hindistan", "color": "#FF81C1" },
+  { "id": 5, "name": "Mavi Kantaron", "wikiQuery": "Centaurea_cyanus", "region": "Avrupa", "lat": 52.5200, "lng": 13.4050, "zone": "Almanya", "color": "#6495ED" },
+  { "id": 6, "name": "Ayçiçeği", "wikiQuery": "Helianthus_annuus", "region": "Doğu Avrupa", "lat": 50.4501, "lng": 30.5234, "zone": "Ukrayna", "color": "#FFCC00" },
+  { "id": 7, "name": "Krizantem", "wikiQuery": "Chrysanthemum", "region": "Doğu Asya", "lat": 39.9042, "lng": 116.4074, "zone": "Çin", "color": "#FF4500" },
+ 
+  { "id": 9, "name": "Yasemin", "wikiQuery": "Jasminum", "region": "Güney Asya", "lat": 33.6844, "lng": 73.0479, "zone": "Pakistan", "color": "#FFFFFF" },
+  { "id": 10, "name": "Akasya", "wikiQuery": "Akasya", "region": "Okyanusya", "lat": -35.2809, "lng": 149.1300, "zone": "Avustralya", "color": "#F4C430" },
+  { "id": 11, "name": "Orkide", "wikiQuery": "Orkide", "region": "Güney Amerika", "lat": 4.7110, "lng": -74.0721, "zone": "Kolombiya", "color": "#DA70D6" },
+  { "id": 12, "name": "Dahlia", "wikiQuery": "Dahlia", "region": "Kuzey Amerika", "lat": 19.4326, "lng": -99.1332, "zone": "Meksika", "color": "#E30B5C" },
+  { "id": 13, "name": "Lavanta", "wikiQuery": "Lavanta", "region": "Avrupa", "lat": 43.9352, "lng": 6.0679, "zone": "Fransa", "color": "#967BB6" },
+  { "id": 14, "name": "Kırmızı Gelincik", "wikiQuery": "Papaver_rhoeas", "region": "Avrupa", "lat": 50.8503, "lng": 4.3517, "zone": "Belçika", "color": "#FF0000" },
+  { "id": 15, "name": "Papatya", "wikiQuery": "Papatya", "region": "Kuzey Asya", "lat": 55.7558, "lng": 37.6173, "zone": "Rusya", "color": "#FFFFFF" },
+  { "id": 16, "name": "Hibiskus", "wikiQuery": "Hibiscus_rosa-sinensis", "region": "Güneydoğu Asya", "lat": 3.1390, "lng": 101.6869, "zone": "Malezya", "color": "#FF1493" },
+  { "id": 17, "name": "Müge", "wikiQuery": "Convallaria_majalis", "region": "İskandinavya", "lat": 60.1699, "lng": 24.9384, "zone": "Finlandiya", "color": "#F0F8FF" },
+  { "id": 18, "name": "Nergis", "wikiQuery": "Nergis", "region": "Avrupa", "lat": 51.4816, "lng": -3.1791, "zone": "Galler", "color": "#FFFF00" },
+  { "id": 19, "name": "Siyah İris", "wikiQuery": "Iris_nigricans", "region": "Orta Doğu", "lat": 31.9454, "lng": 35.9284, "zone": "Ürdün", "color": "#2E0854" },
+  { "id": 20, "name": "Şakayık", "wikiQuery": "Şakayık", "region": "Doğu Asya", "lat": 37.5665, "lng": 126.9780, "zone": "Güney Kore", "color": "#FFC0CB" },
+  { "id": 21, "name": "Çuha Çiçeği", "wikiQuery": "Primula", "region": "Avrupa", "lat": 51.5074, "lng": -0.1278, "zone": "İngiltere", "color": "#FFFDD0" },
+  { "id": 22, "name": "Eğrelti Otu", "wikiQuery": "Eğrelti", "region": "Okyanusya", "lat": -41.2865, "lng": 174.7762, "zone": "Yeni Zelanda", "color": "#006400" },
+  { "id": 23, "name": "Zambak", "wikiQuery": "Lilium", "region": "Avrupa", "lat": 41.9028, "lng": 12.4964, "zone": "İtalya", "color": "#FFFFFF" },
+  { "id": 24, "name": "Mavi Gelincik", "wikiQuery": "Meconopsis", "region": "Güney Asya", "lat": 27.4728, "lng": 89.6393, "zone": "Butan", "color": "#4169E1" },
+  { "id": 25, "name": "Manolya", "wikiQuery": "Manolya", "region": "Doğu Asya", "lat": 39.0392, "lng": 125.7625, "zone": "Kuzey Kore", "color": "#FDF5E6" },
+  { "id": 26, "name": "Açelya", "wikiQuery": "Açelya", "region": "Doğu Asya", "lat": 22.3964, "lng": 114.1095, "zone": "Hong Kong", "color": "#FF69B4" },
+  { "id": 27, "name": "Rhododendron", "wikiQuery": "Rhododendron", "region": "Güney Asya", "lat": 27.7172, "lng": 85.3240, "zone": "Nepal", "color": "#E32636" },
+  { "id": 28, "name": "Begonvil", "wikiQuery": "Begonvil", "region": "Güney Amerika", "lat": -14.2350, "lng": -51.9253, "zone": "Brezilya", "color": "#C71585" },
+  { "id": 29, "name": "Ortanca", "wikiQuery": "Ortanca", "region": "Doğu Asya", "lat": 35.8617, "lng": 104.1954, "zone": "Çin", "color": "#87CEEB" },
+  { "id": 30, "name": "Menekşe", "wikiQuery": "Menekşe", "region": "Avrupa", "lat": 48.2082, "lng": 16.3738, "zone": "Avusturya", "color": "#8A2BE2" },
+  { "id": 31, "name": "Sümbül", "wikiQuery": "Sümbül", "region": "Doğu Akdeniz", "lat": 35.2249, "lng": 33.3265, "zone": "Kıbrıs", "color": "#6A5ACD" },
+  { "id": 32, "name": "Plumeria", "wikiQuery": "Plumeria", "region": "Güneydoğu Asya", "lat": 17.9757, "lng": 102.6331, "zone": "Laos", "color": "#FFF5EE" },
+  { "id": 33, "name": "Sampaguita", "wikiQuery": "Jasminum_sambac", "region": "Güneydoğu Asya", "lat": 14.5995, "lng": 120.9842, "zone": "Filipinler", "color": "#F8F8FF" },
+          
+          { "id": 34, "name": "Nergis zambağı", "wikiQuery": "Amaryllis", "region": "Afrika", "lat": -30.5595, "lng": 22.9375, "zone": "Güney Afrika", "color": "#FF5A5F" },
+  
+  { "id": 36, "name": "Tavşan Kulağı", "wikiQuery": "Siklamen", "region": "Akdeniz", "lat": 37.9838, "lng": 23.7275, "zone": "Yunanistan", "color": "#FF69B4" },
+  { "id": 37, "name": "Kadife Çiçeği", "wikiQuery": "Tagetes", "region": "Orta Amerika", "lat": 15.7835, "lng": -90.2308, "zone": "Guatemala", "color": "#FF8C00" },
+  { "id": 38, "name": "Kaktüs Çiçeği", "wikiQuery": "Kaktüs", "region": "Kuzey Amerika", "lat": 34.0489, "lng": -111.0937, "zone": "Arizona", "color": "#FF4500" },
+  { "id": 39, "name": "Sarı Kantaron", "wikiQuery": "Hypericum_perforatum", "region": "Avrupa", "lat": 46.8182, "lng": 8.2275, "zone": "İsviçre", "color": "#FFD700" },
+  { "id": 40, "name": "Mimoza", "wikiQuery": "Mimosa", "region": "Avrupa", "lat": 41.8719, "lng": 12.5674, "zone": "İtalya", "color": "#FFE4E1" },
+  { "id": 41, "name": "Sarmaşık", "wikiQuery": "Hedera", "region": "Avrupa", "lat": 53.4129, "lng": -8.2439, "zone": "İrlanda", "color": "#228B22" },
+  { "id": 42, "name": "Fulya", "wikiQuery": "Narcissus_jonquilla", "region": "Avrupa", "lat": 39.3999, "lng": -8.2245, "zone": "Portekiz", "color": "#FFFFE0" },
+  { "id": 43, "name": "Frezya", "wikiQuery": "Freesia", "region": "Afrika", "lat": -29.0852, "lng": 26.1596, "zone": "Güney Afrika", "color": "#FFEFD5" },
+  { "id": 44, "name": "Çarkıfelek", "wikiQuery": "Passiflora", "region": "Güney Amerika", "lat": -23.5505, "lng": -46.6333, "zone": "Brezilya", "color": "#9370DB" },
+  { "id": 45, "name": "Gladiçya", "wikiQuery": "Gladiolus", "region": "Afrika", "lat": -18.6657, "lng": 35.5296, "zone": "Mozambik", "color": "#E6E6FA" },
+        ];
+
+        let harita;
+        let markerlar = [];
+        let aktifSeciliMerkez = null;
+        const systemTimeEl = document.getElementById('system-time');
+
+        // === HARİTA VE CBS KURULUMU ===
+        function haritayiKur() {
+            harita = L.map('map', { zoomControl: false }).setView([15.0, 10.0], 2);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap '
+            }).addTo(harita);
+
+            L.control.zoom({ position: 'topright' }).addTo(harita);
+
+            pinleriOlustur();
+            selectListesiniDoldur('all');
+
+            setInterval(zamanMotoru, 1000);
+            zamanMotoru();
+        }
+
+        // === CBS NEON PINLERİNİN OLUŞTURULMASI ===
+        function pinleriOlustur() {
+            markerlar.forEach(m => harita.removeLayer(m));
+            markerlar = [];
+
+            merkezler.forEach(merkez => {
+                const neonIcon = L.divIcon({
+                    className: 'custom-neon-pin',
+                    html: `
+                        <div class="relative w-4 h-4">
+                            <div class="absolute inset-0 rounded-full animate-ping opacity-60" style="background-color: ${merkez.color};"></div>
+                            <div class="absolute w-3 h-3 m-0.5 rounded-full border border-white shadow-md transition-transform duration-300 hover:scale-150" style="background-color: ${merkez.color};"></div>
+                        </div>
+                    `,
+                    iconSize: [16, 16],
+                    iconAnchor: [8, 8]
+                });
+
+                const marker = L.marker([merkez.lat, merkez.lng], { icon: neonIcon }).addTo(harita);
+                marker.bindPopup(`<b class="text-amber-400 text-sm">${merkez.name}</b><br><span class="text-xs text-slate-300">Köken: ${merkez.region}</span>`);
+                
+                marker.merkezData = merkez;
+                
+                marker.on('click', () => {
+                    document.getElementById('sehirSelect').value = merkez.id;
+                    merkezOdakla(merkez);
+                });
+
+                markerlar.push(marker);
+            });
+        }
+
+        // === ZAMAN MOTORU ===
+        function zamanMotoru() {
+            const globalNow = new Date();
+            systemTimeEl.textContent = globalNow.toLocaleTimeString('tr-TR');
+        }
+
+        // === SEÇİM VE CBS KONTROLLERİ ===
+        function merkezOdakla(merkez) {
+            aktifSeciliMerkez = merkez;
+            
+            document.getElementById('live-time-panel').classList.remove('hidden');
+            document.getElementById('selected-zone-name').textContent = merkez.name;
+            document.getElementById('selected-zone-string').textContent = merkez.zone;
+            document.getElementById('selected-zone-coords').textContent = `${merkez.lat.toFixed(4)}, ${merkez.lng.toFixed(4)}`;
+
+            wikiVerisiGetir(merkez.wikiQuery, merkez.name, merkez.region);
+        }
+
+        function sehirSecildi(id) {
+            if (!id) return;
+            const secilen = merkezler.find(m => m.id == id);
+            if (secilen) {
+                harita.setView([secilen.lat, secilen.lng], 5);
+                const marker = markerlar.find(m => m.merkezData.id == id);
+                if (marker) marker.openPopup();
+                merkezOdakla(secilen);
+            }
+        }
+
+        function selectListesiniDoldur(kategori) {
+            const selectEl = document.getElementById('sehirSelect');
+            selectEl.innerHTML = '<option value="">Bir çiçek türü seçin...</option>';
+            
+            const siraliMerkezler = [...merkezler].sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+
+            siraliMerkezler.forEach(m => {
+                if (kategori === 'all' || m.category === kategori) {
+                    const opt = document.createElement('option');
+                    opt.value = m.id;
+                    opt.textContent = `${m.name} (${m.region})`;
+                    selectEl.appendChild(opt);
+                }
+            });
+        }
+
+        // === FILTRELEME MOTORU ===
+        function filterCategory(cat, element) {
+            document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('bg-amber-500/20', 'text-amber-300', 'border-amber-500/30', 'active-tag'));
+            element.classList.add('bg-amber-500/20', 'text-amber-300', 'border-amber-500/30', 'active-tag');
+
+            selectListesiniDoldur(cat);
+
+            markerlar.forEach(m => {
+                if (cat === 'all' || m.merkezData.category === cat) {
+                    harita.addLayer(m);
+                } else {
+                    harita.removeLayer(m);
+                }
+            });
+            harita.setView([15.0, 10.0], 2);
+        }
+
+        // === WIKIPEDIA API ENTEGRASYONU ===
+        function wikiVerisiGetir(query, name, region) {
+            const panel = document.getElementById('wiki-panel');
+            panel.innerHTML = `<p class="italic text-amber-400 animate-pulse">Evcilleştirme ve Tarihçe Verileri Alınıyor...</p>`;
+            
+            const url = `https://tr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`;
+            fetch(url)
+                .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+                .then(data => {
+                    panel.innerHTML = `
+                        <h3 class="text-sm font-bold text-slate-100 mb-1">${name}</h3>
+                        <span class="text-xs text-amber-400 block mb-2">Merkez: ${region}</span>
+                        <p class="text-slate-400 leading-relaxed">${data.extract || ''}</p>
+                        ${data.thumbnail ? `<img src="${data.thumbnail.source}" class="w-full rounded-lg mt-3 border border-slate-800 shadow-md max-h-64 object-cover"/>` : ''}
+                        <a href="${data.content_urls.desktop.page}" target="_blank" class="inline-block mt-3 text-amber-400 font-bold hover:underline">Detaylar (Wikipedia) →</a>
+                    `;
+                })
+                .catch(() => {
+                    panel.innerHTML = `
+                        <h3 class="text-sm font-bold text-slate-100 mb-1">${name}</h3>
+                        <span class="text-xs text-slate-500 block mb-2">Köken Alanı: ${region}</span>
+                        <p class="text-slate-400">Ürünün coğrafi gen merkezi doğrulandı fakat Wikipedia üzerinde özet kayıt şu anda çekilemedi.</p>
+                    `;
+                });
+        }
+
+        window.onload = haritayiKur;
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
